@@ -1,28 +1,47 @@
 package main
 
 import (
+	"flag"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
+	"os"
 )
 
 const (
-	PORT = 4000
+	DEFAULT_PORT = 4000
 )
 
+type application struct {
+	logger *slog.Logger
+}
+
 func main() {
+	srvPort := flag.Int("port", DEFAULT_PORT, "Server port")
+	flag.Parse()
+
+	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
+		AddSource: true,
+		Level: slog.LevelDebug,
+	}))
+
+	app := &application{
+		logger: logger,
+	}
+
 	mux := http.NewServeMux()
 
 	fileServer := http.FileServer(http.Dir("./ui/static/"))
 	mux.Handle("GET /static/", http.StripPrefix("/static", fileServer))
 
-	mux.HandleFunc("GET /{$}", homeHandler)
-	mux.HandleFunc("GET /snippets/{id}/view", snippetViewHandler)
-	mux.HandleFunc("GET /snippets/create", snippetCreateFormHandler)
-	mux.HandleFunc("POST /snippets/create", snippetCreateHandler)
+	mux.HandleFunc("GET /{$}", app.homeHandler)
+	mux.HandleFunc("GET /snippets/{id}/view", app.snippetViewHandler)
+	mux.HandleFunc("GET /snippets/create", app.snippetCreateFormHandler)
+	mux.HandleFunc("POST /snippets/create", app.snippetCreateHandler)
 
-	log.Printf("running on: %d\n", PORT)
+	logger.Info(fmt.Sprintf("running on: %d", *srvPort))
 
-	err := http.ListenAndServe(fmt.Sprintf(":%d", PORT), mux)
-	log.Fatal(err)
+	err := http.ListenAndServe(fmt.Sprintf(":%d", *srvPort), mux)
+	logger.Error(err.Error())
+	os.Exit(1)
 }

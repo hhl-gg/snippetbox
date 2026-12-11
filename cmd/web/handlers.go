@@ -3,13 +3,12 @@ package main
 import (
 	"fmt"
 	"html/template"
-	"log"
 	"net/http"
 	"strconv"
 )
 
 
-func homeHandler(w http.ResponseWriter, r *http.Request) {
+func (app *application) homeHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Add("Server", "Go")
 
 	templates := []string{
@@ -20,28 +19,26 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 
 	ts, err := template.ParseFiles(templates...)
 	if err != nil {
-		log.Print(err.Error())
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		app.processServerError(w, r, err)
 		return
 	}
 
 	err = ts.ExecuteTemplate(w, "base", nil)
 	if err != nil {
-		log.Print(err.Error())
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		app.processServerError(w, r, err)
 	}
 }
 
-func snippetCreateFormHandler(w http.ResponseWriter, r *http.Request) {
+func (app *application) snippetCreateFormHandler(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("Snippet:Create:GET"))
 }
 
-func snippetCreateHandler(w http.ResponseWriter, r *http.Request) {
+func (app *application) snippetCreateHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 	w.Write([]byte("Snippet:Create:POST"))
 }
 
-func snippetViewHandler(w http.ResponseWriter, r *http.Request) {
+func (app *application) snippetViewHandler(w http.ResponseWriter, r *http.Request) {
 	snippetId, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil || snippetId < 1 {
 		http.NotFound(w, r)
